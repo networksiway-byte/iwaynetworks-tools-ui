@@ -1,13 +1,76 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>i-wayNetworks Tools UI</title>
-  <link rel="stylesheet" href="assets/style.css">
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>i-wayNetworks Tools UI</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7fafc;--card:#fff;--muted:#6b7280;--accent:#2563eb;--accent-2:#06b6d4;--shadow:0 6px 18px rgba(16,24,40,0.06);--maxw:1100px}
+*{box-sizing:border-box}html,body{height:100%;margin:0;font-family:Poppins,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;background:linear-gradient(180deg,var(--bg),#eef2f6);color:#0f172a}
+.container{max-width:var(--maxw);margin:0 auto;padding:28px}
+.navbar{display:flex;align-items:center;justify-content:space-between;padding:14px 18px}
+.logo{width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+.tools-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:22px}
+.card{background:var(--card);padding:14px;border-radius:12px;box-shadow:var(--shadow);border:1px solid rgba(15,23,42,0.03)}
+.tool-item{display:flex;align-items:center;gap:12px;padding:10px;border-radius:10px;cursor:pointer}
+.tool-icon{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,#eef2ff,#fff);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--accent)}
+.tool-title{font-weight:600}
+.muted{color:var(--muted);font-size:13px}
+.modal-backdrop{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(6,8,15,0.45)}
+.modal{width:100%;max-width:980px;background:var(--card);border-radius:14px;padding:18px;box-shadow:0 20px 40px rgba(2,6,23,0.6);max-height:90vh;overflow:auto}
+textarea,input{width:100%;padding:10px;border-radius:10px;border:1px solid #e6eef6;background:linear-gradient(180deg,#fff,#fcfeff);resize:vertical}
+.actions{display:flex;gap:8px;margin-top:10px}
+@media (max-width:720px){.modal{max-width:92%}}
+</style>
 </head>
 <body>
-  <h1>i-wayNetworks Tools UI</h1>
-  <p>This is a placeholder index.html. Full tools implementation will be embedded here.</p>
+<div class="container">
+<nav class="navbar"><div style="display:flex;align-items:center;gap:12px"><div class="logo">iW</div><div><div style="font-weight:700">i-wayNetworks Tools</div><div class="muted">Offline-ready single file</div></div></div><div><button id="openAll" style="background:var(--accent);color:#fff;padding:8px 12px;border-radius:8px;border:0;cursor:pointer">Open</button></div></nav>
+<section style="margin-top:18px"><h2>Tools showcase</h2><p class="muted">Click any tool to open.</p><div id="toolsGrid" class="tools-grid"></div></section>
+<footer style="margin-top:26px"><div class="muted">© <span id="year"></span> i-wayNetworks</div></footer>
+</div>
+
+<div class="modal-backdrop" id="modalBackdrop"><div class="modal" role="dialog"><div style="display:flex;justify-content:space-between;align-items:center"><div><h3 id="modalTitle"></h3><div id="modalSubtitle" class="muted"></div></div><div><button id="closeModal" style="background:transparent;border:0;font-size:20px;cursor:pointer">✕</button></div></div><div id="modalContent" style="margin-top:12px"></div></div></div>
+
+<script>
+document.getElementById('year').textContent = new Date().getFullYear();
+const tools=[];
+function addTool(id,title,desc,cat,fn){tools.push({id,title,desc,cat,fn})}
+
+// simple word counter
+addTool('word-counter','Word Counter','Counts words and lines.','Text',(container)=>{
+  container.innerHTML=`<div><textarea id="txt" rows="10" placeholder="Type..."></textarea><div class="actions"><button id="count" style="padding:8px 10px">Count</button><button id="copy" style="padding:8px 10px">Copy</button></div></div><div style="margin-top:10px" class="card"><div class="muted">Words: <span id="wcount">0</span></div><div class="muted">Chars: <span id="ccount">0</span></div></div>`;
+  const txt=container.querySelector('#txt'), w=container.querySelector('#wcount'), c=container.querySelector('#ccount');
+  function calc(){const v=txt.value||'';w.textContent = v.trim()?v.trim().split(/\s+/).length:0; c.textContent=v.length;}
+  container.querySelector('#count').addEventListener('click',calc);
+  container.querySelector('#copy').addEventListener('click',()=>navigator.clipboard.writeText(txt.value));
+  txt.addEventListener('input',calc); calc();
+});
+
+addTool('base64','Base64 Encoder/Decoder','Encode & decode text.','Encoding',(container)=>{
+  container.innerHTML=`<div><textarea id="bIn" rows="6"></textarea><div class="actions"><button id="enc">Encode</button><button id="dec">Decode</button></div></div><div style="margin-top:10px" class="card"><textarea id="bOut" rows="6"></textarea></div>`;
+  const inEl=container.querySelector('#bIn'), out=container.querySelector('#bOut');
+  container.querySelector('#enc').addEventListener('click',()=>{ try{ out.value = btoa(unescape(encodeURIComponent(inEl.value||''))); }catch(e){out.value='Error'} });
+  container.querySelector('#dec').addEventListener('click',()=>{ try{ out.value = decodeURIComponent(escape(atob(inEl.value||''))); }catch(e){out.value='Invalid base64'} });
+});
+
+addTool('qr','QR Code Generator','Generate QR code (requires local qrcode lib).','Web',(container)=>{
+  container.innerHTML=`<div><input id="qrText" placeholder="Text or URL" /><div class="actions"><button id="make">Generate</button></div></div><div style="margin-top:10px" class="card"><canvas id="c"></canvas></div>`;
+  container.querySelector('#make').addEventListener('click',()=>{
+    const t=container.querySelector('#qrText').value||''; const canvas=container.querySelector('#c');
+    if(window.QRCode && QRCode.toCanvas){ QRCode.toCanvas(canvas,t,{width:200}); return; }
+    const ctx=canvas.getContext('2d'); canvas.width=200; canvas.height=200; ctx.fillStyle='#fff'; ctx.fillRect(0,0,200,200); ctx.fillStyle='#000'; ctx.fillText('QR N/A',50,100);
+  });
+});
+
+// render grid
+const grid=document.getElementById('toolsGrid');
+function render(){grid.innerHTML='';tools.forEach(t=>{const el=document.createElement('div');el.className='card';el.style.cursor='pointer';el.innerHTML=`<div class="tool-item"><div class="tool-icon">${t.title.split(' ').map(s=>s[0]).slice(0,2).join('')}</div><div><div class="tool-title">${t.title}</div><div class="muted">${t.desc}</div></div></div>`;el.addEventListener('click',()=>openTool(t));grid.appendChild(el)})}
+render();
+
+const backdrop=document.getElementById('modalBackdrop'), modalTitle=document.getElementById('modalTitle'), modalSubtitle=document.getElementById('modalSubtitle'), modalContent=document.getElementById('modalContent');
+document.getElementById('closeModal').addEventListener('click',closeModal);
+function openTool(t){modalTitle.textContent=t.title; modalSubtitle.textContent=t.desc; modalContent.innerHTML=''; t.fn(modalContent); backdrop.style.display='flex'}
+function closeModal(){backdrop.style.display='none'}
+document.getElementById('openAll').addEventListener('click',()=>openTool(tools[0]));
+</script>
 </body>
 </html>
